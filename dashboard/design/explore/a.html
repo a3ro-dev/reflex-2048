@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Reflex-2048 · the chase (exploration A)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --turf:oklch(41% 0.085 152);      /* outfield, dark mow */
+  --turf-2:oklch(44.5% 0.085 152);  /* outfield, light mow */
+  --chalk:oklch(97% 0.01 120);      /* crease paint */
+  --chalk-2:oklch(86% 0.03 140);    /* secondary, on turf 5:1 */
+  --ball:oklch(82% 0.13 350);       /* the pink day-night ball: "now" */
+  --line:oklch(60% 0.06 150);
+  --cond:"Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --text:"Barlow", system-ui, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--turf);color:var(--chalk);font:400 14px/1.45 var(--text);font-variant-numeric:tabular-nums}
+body{margin:0;min-height:100svh;background:repeating-linear-gradient(90deg,var(--turf) 0 120px,var(--turf-2) 120px 240px)}
+h1,h2,h3,p{margin:0}
+.bar{display:flex;align-items:center;gap:24px;padding:14px 28px;border-bottom:2px solid var(--chalk)}
+.name{font:800 22px/1 var(--cond);letter-spacing:.01em}
+.state{font:600 14px/1 var(--text);color:var(--chalk-2)}
+.state b{color:var(--chalk)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ball);margin-right:7px;vertical-align:0}
+.money{margin-left:auto;text-align:right;font:600 14px/1.2 var(--text)}
+.money b{font:800 20px/1 var(--cond)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0 40px;padding:28px 28px 40px}
+.score{display:flex;align-items:baseline;gap:22px;flex-wrap:wrap}
+.score .n{font:800 clamp(64px,8vw,128px)/.82 var(--cond);letter-spacing:-.01em}
+.score .k{font:600 16px/1.35 var(--text);max-width:30ch;color:var(--chalk-2)}
+.score .k b{color:var(--chalk)}
+.need{margin-top:18px;display:flex;gap:32px;flex-wrap:wrap;font:600 15px/1.3 var(--text)}
+.need div span{display:block;font:700 30px/1 var(--cond);margin-top:4px}
+.need .req span{color:var(--ball)}
+figure{margin:24px 0 0}
+figcaption{font:600 13px/1.3 var(--text);color:var(--chalk-2);display:flex;justify-content:space-between}
+canvas{display:block;width:100%}
+#worm{height:300px;margin-top:8px}
+#manh{height:90px;margin-top:2px}
+aside{border-left:2px solid var(--chalk);padding-left:28px}
+aside h2{font:700 15px/1 var(--text);margin-bottom:10px}
+#ascii{font:400 9.6px/1 "Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;white-space:pre;margin:0;color:var(--chalk);height:230px;overflow:hidden}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:10px;width:220px}
+.board div{aspect-ratio:1;display:grid;place-items:center;font:700 15px/1 var(--cond);border:1.5px solid var(--chalk)}
+.health{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
+.health div{border-top:1px solid var(--line);padding-top:6px;font-size:13px;color:var(--chalk-2)}
+.health b{display:block;font:700 26px/1.1 var(--cond);color:var(--chalk)}
+.tag{position:fixed;right:10px;bottom:8px;font-size:12px;color:var(--chalk-2)}
+@media (max-width:900px){main{grid-template-columns:1fr}aside{border:0;padding:0;margin-top:28px}.bar{flex-wrap:wrap;gap:8px 16px;padding:12px 16px}main{padding:20px 16px}.money{margin-left:0;text-align:left}#worm{height:220px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="name">REFLEX-2048</span>
+  <span class="state"><span class="dot"></span><b>training</b> · step 41,200 · 2h 41m in</span>
+  <span class="money"><b>$4.81</b> of $10 · 2h 54m left at $1.79/hr</span>
+</header>
+<main>
+  <section>
+    <div class="score"><span class="n">184,312</span><p class="k"><b>mean score, pure policy, no search.</b> 1,024 fresh games at step 41,000. Median 167,724.</p></div>
+    <div class="need">
+      <div>chasing<span>309,208</span></div>
+      <div>the teacher scored<span>411,927</span></div>
+      <div class="req">needed per $ until wrap-up<span>+26.7k</span></div>
+    </div>
+    <figure><figcaption><span>Score against money spent. Thick line: the student. Dotted: the target and the teacher.</span><span>$0 to $10</span></figcaption>
+      <canvas id="worm" role="img" aria-label="Evaluation mean score against dollars spent"></canvas>
+      <canvas id="manh" role="img" aria-label="Mean score of each evaluation as bars"></canvas>
+    </figure>
+  </section>
+  <aside>
+    <h2>Best live game · 281,906 · move 13,204</h2>
+    <pre id="ascii" aria-hidden="true"></pre>
+    <div class="board" id="board"></div>
+    <div class="health">
+      <div>agrees with teacher<b>86.8%</b></div><div>calibration error<b>0.011</b></div>
+      <div>samples per second<b>118k</b></div><div>GPU<b>91%</b></div>
+    </div>
+  </aside>
+</main>
+<p class="tag">exploration A · synthetic data</p>
+<script src="demo.js"></script>
+<script>
+const D=DEMO, CH="#f6f7f0", BALL="#f6a6cf";
+function worm(){
+  const [g,W,H]=fit(document.getElementById("worm")); const pad={l:48,r:8,t:10,b:18};
+  const tx=d=>pad.l+d/10*(W-pad.l-pad.r), ty=v=>pad.t+(1-v/450000)*(H-pad.t-pad.b);
+  g.fillStyle=CH; g.font="600 12px Barlow, sans-serif"; g.textAlign="right";
+  [0,100000,200000,300000,400000].forEach(v=>{g.fillText(v?v/1000+"k":"0",pad.l-8,ty(v)+4); for(let x=pad.l;x<W-pad.r;x+=4) g.fillRect(x,Math.round(ty(v)),1,1);});
+  const dash=(y,label)=>{for(let x=pad.l;x<W-pad.r;x+=8) g.fillRect(x,Math.round(ty(y))-1,4,3); g.textAlign="left"; g.fillText(label,pad.l+6,ty(y)-8);};
+  dash(411927,"teacher, expectimax with search: 411,927"); dash(309208,"best published no-search agent: 309,208");
+  [[9.5,"wrap-up"],[9.85,"stop"]].forEach(([d,l])=>{g.fillRect(Math.round(tx(d)),pad.t,2,H-pad.t-pad.b); g.textAlign="right"; g.fillText(l,tx(d)-6,H-pad.b-6);});
+  const pts=D.eval.map(e=>[e.t,e.mean_score]); const t0=D.now-D.budget.hours*3600;
+  const xy=pts.map(([t,v])=>[tx((t-t0)/3600*1.79),ty(v)]);
+  // dithered area under the worm
+  for(let y=pad.t;y<H-pad.b;y+=2) for(let x=xy[0][0];x<=xy[xy.length-1][0];x+=2){
+    let i=1; while(i<xy.length-1&&xy[i][0]<x) i++; const a=xy[i-1],b=xy[i]; const yy=a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,(x-a[0])/((b[0]-a[0])||1)));
+    if(y>=yy && BAYER[(y/2|0)&7][(x/2|0)&7]<0.16+0.3*(y-yy)/(H-yy)) g.fillRect(x,y,2,2);
+  }
+  g.strokeStyle=CH; g.lineWidth=4; g.lineJoin="round"; g.beginPath(); xy.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.stroke();
+  // required line to target at wrap-up
+  const [lx,ly]=xy[xy.length-1]; g.strokeStyle=BALL; g.lineWidth=2; g.setLineDash([6,5]); g.beginPath(); g.moveTo(lx,ly); g.lineTo(tx(9.5),ty(309208)); g.stroke(); g.setLineDash([]);
+  g.fillStyle=BALL; g.beginPath(); g.arc(lx,ly,7,0,7); g.fill();
+  g.fillStyle=CH; g.textAlign="left"; g.fillText("$0",pad.l,H-3); g.textAlign="right"; g.fillText("$10",W-pad.r,H-3);
+}
+function manh(){
+  const [g,W,H]=fit(document.getElementById("manh")); const l=48, n=D.eval.length, bw=(W-l-8)/(n*1.6);
+  D.eval.forEach((e,i)=>{ const h=e.mean_score/450000*H, x=l+i*(W-l-8)/n; g.fillStyle= i===n-1?BALL:CH;
+    for(let y=H-h;y<H;y+=2) for(let xx=x;xx<x+bw;xx+=2) if(BAYER[(y/2|0)&7][(xx/2|0)&7]<(i===n-1?0.9:0.55)) g.fillRect(xx,y,2,2); });
+}
+const RAMP=" .:-=+*#%@"; let th=0.7;
+function ascii(){
+  const b=D.live.board, cols=74, rows=24, Z=new Float32Array(cols*rows).fill(-1e9), C=new Array(cols*rows).fill(" ");
+  const h=(u,v)=>{const x=Math.min(3,Math.max(0,u-.5)),y=Math.min(3,Math.max(0,v-.5)),i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,s=t=>t*t*(3-2*t),q=(a,c)=>b[Math.min(3,c)][Math.min(3,a)];return ((q(i,j)*(1-s(fx))+q(i+1,j)*s(fx))*(1-s(fy))+(q(i,j+1)*(1-s(fx))+q(i+1,j+1)*s(fx))*s(fy))/15;};
+  const ct=Math.cos(th),st=Math.sin(th);
+  for(let gy=0;gy<90;gy++)for(let gx=0;gx<90;gx++){const u=gx/89*4,v=gy/89*4,z=h(u,v),x=u-2,y=v-2,rx=x*ct-y*st,ry=x*st+y*ct;
+    const sx=Math.round(cols/2+(rx-ry)*8.6),sy=Math.round(rows/2+((rx+ry)*0.5-z*2.6)*4.3+3);if(sx<0||sx>=cols||sy<0||sy>=rows)continue;const k=sy*cols+sx;if(rx+ry<=Z[k])continue;Z[k]=rx+ry;
+    const lit=Math.max(0,Math.min(1,.25+z*.75-(h(u+.05,v)-h(u-.05,v))*ct*2));C[k]=RAMP[Math.round(lit*(RAMP.length-1))];}
+  let o="";for(let r=0;r<rows;r++)o+=C.slice(r*cols,(r+1)*cols).join("")+"\n";document.getElementById("ascii").textContent=o;
+}
+document.getElementById("board").innerHTML=D.live.board.flat().map(e=>`<div style="${e>=11?'background:#f6f7f0;color:#2c5a3b':''}">${e?(2**e>=1e4?Math.round(2**e/1024)+"k":2**e):""}</div>`).join("");
+const R=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop(){th+=0.004;ascii();if(!R)requestAnimationFrame(loop);}
+worm();manh();loop();addEventListener("resize",()=>{worm();manh();});
+</script>
+</body>
+</html>

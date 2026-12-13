@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<title>reflex-2048 story</title>
+<link rel="stylesheet" href="../../diagrams/tiles.css">
+<style>
+  /* 1080x1920 instagram story. ig covers ~0-210 (profile bar) and ~1700-1920 (reply bar): nothing important there.
+     add ?guides to the url to outline where the song and link stickers go. */
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  main { width: 1080px; height: 1920px; padding: 0 72px; position: relative; }
+  .eyebrow { position: absolute; top: 222px; left: 72px; display: flex; gap: 10px; align-items: center; font-size: 26px; color: var(--ink-soft); }
+  .eyebrow .t { width: 52px; font-size: 22px; border-radius: 8px; }
+  .eyebrow span { margin-left: 8px; }
+  h1 { position: absolute; top: 300px; left: 72px; right: 72px; font-size: 66px; line-height: 1.06; font-weight: 600; letter-spacing: -0.015em; }
+  h1 em { font-style: normal; color: var(--accent-ink); }
+  .sub { position: absolute; top: 462px; left: 72px; right: 72px; font-size: 31px; line-height: 1.3; color: var(--ink-soft); }
+  .sub b { color: var(--ink); font-weight: 600; }
+
+  .hero { position: absolute; top: 580px; left: 72px; right: 72px; display: grid; grid-template-columns: 330px 1fr; gap: 44px; align-items: center; }
+  .hero .board { padding: 10px; gap: 10px; border-radius: 16px; }
+  .hero .t { font-size: 30px; } .hero .v512 { font-size: 27px; } .hero .v2048 { font-size: 23px; }
+  .hero h2 { font-size: 26px; font-weight: 500; color: var(--ink-soft); margin-bottom: 18px; }
+  .mv { display: grid; grid-template-columns: 96px 1fr 72px; align-items: center; gap: 14px; font-size: 30px; margin-bottom: 14px; }
+  .bar { height: 26px; border-radius: 13px; background: #ece5db; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 13px; background: var(--accent); }
+  .mv.win { font-weight: 700; color: var(--accent-ink); }
+  .mv .num { text-align: right; }
+  .hero .note { font-size: 23px; line-height: 1.3; color: var(--ink-soft); margin-top: 8px; }
+
+  .stats { position: absolute; top: 960px; left: 72px; right: 72px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .s { border-radius: 14px; padding: 16px 20px 14px; color: var(--tile-ink); }
+  .s b { display: block; font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .s small { display: block; font-size: 21px; margin-top: 8px; line-height: 1.2; }
+  .s.dark { color: #fff; }
+
+  .reach { position: absolute; top: 1236px; left: 72px; right: 72px; }
+  .reach h2, .wrong h2 { font-size: 24px; font-weight: 500; color: var(--ink-soft); margin-bottom: 12px; }
+  .row6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .row6 > div { text-align: center; }
+  .row6 .t { aspect-ratio: auto; height: 78px; font-size: 27px; border-radius: 10px; }
+  .row6 .t.v65536 { background: var(--cell); color: var(--ink-soft); }
+  .row6 p { font-size: 27px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+  .wrong { position: absolute; top: 1430px; left: 72px; right: 72px; }
+  .wrong p { font-size: 26px; line-height: 1.32; }
+  .wrong b { font-weight: 600; color: var(--accent-ink); }
+
+  /* sticker zone: empty board cells; stickers sit on them like tiles */
+  .slots { position: absolute; top: 1560px; left: 72px; right: 72px; height: 124px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+  .slot { background: #efe8dc; border-radius: 16px; }
+  .links { display: grid; gap: 14px; }
+  .slot span { display: none; }
+  .guides .slot { outline: 4px dashed var(--accent); outline-offset: -4px; display: grid; place-items: center; }
+  .guides .slot span { display: block; font-size: 24px; color: var(--accent-ink); font-weight: 600; }
+  .credit { position: absolute; top: 1702px; left: 72px; right: 72px; font-size: 21px; color: var(--ink-soft); }
+  .guides .igzone { position: absolute; left: 0; right: 0; background: rgba(255,0,0,.08); }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow" aria-hidden="false">
+    <div class="t v2">2</div><div class="t v4">0</div><div class="t v8">4</div><div class="t v16">8</div>
+    <span>reflex-2048 · weights and paper are out</span>
+  </div>
+
+  <h1>i taught a 14.5M transformer to play 2048 <em>without searching.</em></h1>
+  <p class="sub">it copies an expectimax teacher. one forward pass per move, no lookahead. <b>one rented A100, $8.72 total.</b></p>
+
+  <section class="hero">
+    <div class="board" role="img" aria-label="a real board from move 1,422">
+      <div class="t v32">32</div><div class="t v16">16</div><div class="t v8">8</div><div class="t v4">4</div>
+      <div class="t v512">512</div><div class="t v4">4</div><div class="t v2">2</div><div class="t v2">2</div>
+      <div class="t v512">512</div><div class="t v2">2</div><div class="t"></div><div class="t"></div>
+      <div class="t v2048">2048</div><div class="t v2">2</div><div class="t"></div><div class="t"></div>
+    </div>
+    <div>
+      <h2>move 1,422 of a real game. one look:</h2>
+      <div class="mv win"><span>down</span><div class="bar"><span style="width:76.8%"></span></div><span class="num">0.77</span></div>
+      <div class="mv"><span>left</span><div class="bar"><span style="width:23.2%; background:var(--t8)"></span></div><span class="num">0.23</span></div>
+      <p class="note">up and down both merge the 512s. only down keeps the 2048 in its corner.</p>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="s" style="background:var(--t2048)"><b>164,395</b><small>mean score, 10k games</small></div>
+    <div class="s" style="background:var(--t512)"><b>835,640</b><small>best game</small></div>
+    <div class="s" style="background:var(--t8)"><b>9.1 ms</b><small>per move on a laptop cpu</small></div>
+    <div class="s dark" style="background:var(--t4096)"><b>460M</b><small>teacher moves copied</small></div>
+    <div class="s dark" style="background:var(--t8192)"><b>21</b><small>input tokens per board</small></div>
+    <div class="s dark" style="background:var(--t16384)"><b>2.4 h</b><small>of A100 training</small></div>
+  </section>
+
+  <section class="reach">
+    <h2>share of 10,000 games that build each tile</h2>
+    <div class="row6">
+      <div><div class="t v2048">2048</div><p>96.6%</p></div>
+      <div><div class="t v4096">4096</div><p>86.4%</p></div>
+      <div><div class="t v8192">8192</div><p>63.3%</p></div>
+      <div><div class="t v16384">16384</div><p>30.0%</p></div>
+      <div><div class="t v32768">32768</div><p>3.9%</p></div>
+      <div><div class="t v65536">65536</div><p>0%</p></div>
+    </div>
+  </section>
+
+  <section class="wrong">
+    <h2>not a record, about a quarter of its teacher. what taught me more:</h2>
+    <p>DAgger took play from <b>56,652 to 4,188</b> while every training graph said the model was fine. still don't know why.</p>
+  </section>
+
+  <div class="slots">
+    <div class="slot"><span>song sticker</span></div>
+    <div class="links">
+      <div class="slot"><span>hugging face link</span></div>
+      <div class="slot"><span>github link</span></div>
+    </div>
+  </div>
+  <p class="credit">gpu credits from Pranav Ramakrishnan, thank you</p>
+
+  <div class="igzone" style="top:0; height:210px"></div>
+  <div class="igzone" style="top:1700px; height:220px"></div>
+</main>
+<script>if (location.search.includes("guides")) document.body.classList.add("guides");</script>
+</body>
+</html>

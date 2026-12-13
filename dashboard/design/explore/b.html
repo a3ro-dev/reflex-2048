@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Reflex-2048 · release file (exploration B)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:oklch(15.5% 0.035 268);   /* a CRT's blue-black with the set off */
+  --ink:oklch(88% 0.02 250);
+  --ink-2:oklch(70% 0.03 250);
+  --dim:oklch(38% 0.04 260);
+  --cyan:oklch(86% 0.13 195);        /* CGA bright cyan: "now" */
+  --mono:"Red Hat Mono", ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--ground);color:var(--ink);font:400 14px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+body{margin:0;padding:20px 28px 40px}
+p,h1,h2{margin:0}
+.top{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:end;border-bottom:1px solid var(--dim);padding-bottom:14px}
+canvas{display:block}
+#logo{width:420px;height:64px}
+.top .meta{color:var(--ink-2);font-size:13px}
+.top .meta b{color:var(--ink);font-weight:600}
+.top .cash{text-align:right;font-size:13px;color:var(--ink-2)}
+.top .cash b{color:var(--cyan);font:700 24px/1 var(--mono);display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:22px}
+.label{font-size:13px;color:var(--ink-2);display:flex;justify-content:space-between;margin-bottom:6px}
+.label b{color:var(--ink);font-weight:600}
+#terrain{width:100%;height:420px}
+.big{font:700 54px/1 var(--mono);letter-spacing:-.03em}
+.big small{font:400 14px/1.4 var(--mono);letter-spacing:0;color:var(--ink-2);display:block;margin-top:8px}
+#curve{width:100%;height:200px;margin-top:18px}
+.rows{margin-top:16px;border-top:1px solid var(--dim)}
+.rows div{display:grid;grid-template-columns:1fr auto;padding:5px 0;border-bottom:1px solid var(--dim);font-size:13px}
+.rows span{color:var(--ink-2)}
+.tag{position:fixed;right:10px;bottom:8px;font-size:12px;color:var(--ink-2)}
+@media (max-width:900px){body{padding:14px 14px 40px}.top{grid-template-columns:1fr}.top .cash{text-align:left}#logo{width:100%;max-width:420px}.grid{grid-template-columns:1fr}#terrain{height:300px}.big{font-size:40px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <canvas id="logo" role="img" aria-label="Reflex-2048"></canvas>
+  <p class="meta"><b>live run</b> · a transformer playing 2048 in one forward pass per move<br>training step 41,200 · 2h 41m in · A100 80GB</p>
+  <p class="cash"><b>$4.81 / $10</b>2h 54m left · stops itself at $9.85</p>
+</header>
+<div class="grid">
+  <section>
+    <p class="label"><b>best live game, as terrain</b><span>score 281,906 · move 13,204 · 212 of 1,024 alive</span></p>
+    <canvas id="terrain" role="img" aria-label="The best live 2048 board drawn as an ASCII height field"></canvas>
+  </section>
+  <section>
+    <p class="big">184,312<small>mean score of 1,024 fresh games, no search. target 309,208 (best published no-search agent).</small></p>
+    <canvas id="curve" role="img" aria-label="Evaluation mean score over training, drawn in characters"></canvas>
+    <div class="rows">
+      <div><span>agreement with teacher (held-out)</span>86.8%</div>
+      <div><span>calibration error</span>0.011</div>
+      <div><span>throughput</span>118,040 samples/s</div>
+      <div><span>gpu · cpu · ram</span>91% · 26.1/27.2 cores · 92/251 GB</div>
+    </div>
+  </section>
+</div>
+<p class="tag">exploration B · synthetic data</p>
+<script src="demo.js"></script>
+<script>
+const D=DEMO, INK="#d9dfec", DIM="#3b4560", CYAN="#5cf0ec";
+function cells(c,cols,rows){const [g,W,H]=fit(c);const cw=W/cols,chh=H/rows;g.textBaseline="middle";g.textAlign="center";g.font=`${Math.floor(Math.min(cw*1.62,chh*1.05))}px "Red Hat Mono", Consolas, monospace`;return {g,W,H,cw,chh,put:(x,y,ch,col)=>{g.fillStyle=col;g.fillText(ch,(x+.5)*cw,(y+.55)*chh);}};}
+// ANSI block logo from a 5-row bitmap font
+const F={R:["███ ","█  █","███ ","█ █ ","█  █"],E:["████","█   ","███ ","█   ","████"],F:["████","█   ","███ ","█   ","█   "],L:["█   ","█   ","█   ","█   ","████"],X:["█  █"," ██ ","  █ "," ██ ","█  █"],"-":["    ","    ","███ ","    ","    "],"2":["███ ","   █"," ██ ","█   ","████"],"0":[" ██ ","█  █","█  █","█  █"," ██ "],"4":["█  █","█  █","████","   █","   █"],"8":[" ██ ","█  █"," ██ ","█  █"," ██ "]};
+function logo(){const s="REFLEX-2048",cols=s.length*5+2,{g,W,H,cw,chh,put}=cells(document.getElementById("logo"),cols,6);
+  [...s].forEach((ch,i)=>F[ch].forEach((row,y)=>[...row].forEach((c,x)=>{if(c==="█"){put(1+i*5+x,y,"█",INK);put(2+i*5+x,y+1,"░",DIM);}})));}
+const RAMP=" .:-=+*#%@";let th=0.7;
+function terrain(){const c=document.getElementById("terrain"),cols=Math.max(40,Math.round(c.clientWidth/8.2)),rows=Math.round(c.clientHeight/12.5),{g,put}=cells(c,cols,rows);
+  const b=D.live.board,Z=new Float32Array(cols*rows).fill(-1e9),C=new Array(cols*rows).fill(" "),L=new Float32Array(cols*rows);
+  const h=(u,v)=>{const x=Math.min(3,Math.max(0,u-.5)),y=Math.min(3,Math.max(0,v-.5)),i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,s=t=>t*t*(3-2*t),q=(a,cc)=>b[Math.min(3,cc)][Math.min(3,a)];return ((q(i,j)*(1-s(fx))+q(i+1,j)*s(fx))*(1-s(fy))+(q(i,j+1)*(1-s(fx))+q(i+1,j+1)*s(fx))*s(fy))/15;};
+  const ct=Math.cos(th),st=Math.sin(th),sc=cols/6.4;
+  for(let gy=0;gy<120;gy++)for(let gx=0;gx<120;gx++){const u=gx/119*4,v=gy/119*4,z=h(u,v),x=u-2,y=v-2,rx=x*ct-y*st,ry=x*st+y*ct;
+    const sx=Math.round(cols/2+(rx-ry)*sc*.55),sy=Math.round(rows*.62+((rx+ry)*0.5-z*2.4)*sc*.27);if(sx<0||sx>=cols||sy<0||sy>=rows)continue;const k=sy*cols+sx;if(rx+ry<=Z[k])continue;Z[k]=rx+ry;
+    const lit=Math.max(0,Math.min(1,.2+z*.8-(h(u+.04,v)-h(u-.04,v))*ct*2.2+(h(u,v+.04)-h(u,v-.04))*st*2.2));C[k]=RAMP[Math.round(lit*(RAMP.length-1))];L[k]=lit;}
+  for(let k=0;k<C.length;k++)if(C[k]!==" ")put(k%cols,k/cols|0,C[k],L[k]>.86?CYAN:INK);}
+function curve(){const c=document.getElementById("curve"),cols=Math.round(c.clientWidth/8.2),rows=Math.round(c.clientHeight/13),{put}=cells(c,cols,rows);
+  const ev=D.eval,top=320000;for(let x=0;x<cols;x++){const t=x/(cols-1)*(ev.length-1),i=Math.floor(t),f=t-i,v=ev[i].mean_score+(ev[Math.min(i+1,ev.length-1)].mean_score-ev[i].mean_score)*f;
+    const yy=(1-v/top)*(rows-1);for(let y=Math.ceil(yy);y<rows;y++)put(x,y,y===Math.ceil(yy)?"▄":(y-yy<2?"▓":y-yy<4?"▒":"░"),x===cols-1?CYAN:INK);}
+  const ty=Math.round((1-309208/top)*(rows-1));for(let x=0;x<cols;x+=2)put(x,ty,"·",CYAN);}
+const R=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop(){th+=0.003;terrain();if(!R)requestAnimationFrame(loop);}
+document.fonts.ready.then(()=>{logo();curve();loop();});addEventListener("resize",()=>{logo();curve();});
+</script>
+</body>
+</html>

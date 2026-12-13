@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Reflex-2048 · bitmap specimen (exploration C)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --news:oklch(96.5% 0.004 240);   /* cool newsprint, not cream */
+  --ink:oklch(15% 0.005 260);
+  --ink-2:oklch(42% 0.01 260);
+  --rule:oklch(80% 0.006 260);
+  --hi:oklch(93% 0.2 120);         /* highlighter chartreuse: "now", fill only */
+  --bit:"Silkscreen", ui-monospace, monospace;
+  --sans:"Schibsted Grotesk", system-ui, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--news);color:var(--ink);font:400 14px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+body{margin:0}
+h1,h2,p{margin:0}
+.bar{display:flex;align-items:stretch;border-bottom:3px solid var(--ink);background:var(--ink);color:var(--news)}
+.bar .name{font:700 22px/1 var(--bit);padding:14px 22px;letter-spacing:.02em}
+.bar nav{display:flex}
+.bar nav a{font:600 13px/1 var(--sans);padding:19px 16px;color:var(--news);text-decoration:none;border-left:1px solid oklch(35% 0.01 260)}
+.bar nav a[aria-current]{background:var(--hi);color:var(--ink)}
+.bar .cash{margin-left:auto;padding:12px 22px;text-align:right;font:600 13px/1.3 var(--sans)}
+.bar .cash b{font:700 18px/1 var(--bit);display:block}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:0;border-bottom:3px solid var(--ink)}
+.lead{padding:26px 28px 24px;border-right:3px solid var(--ink)}
+.kick{font:600 13px/1.3 var(--sans);color:var(--ink-2)}
+.n{font:700 clamp(72px,10.4vw,168px)/.9 var(--bit);letter-spacing:-.02em;margin:10px 0 6px;white-space:nowrap}
+.n mark{background:var(--hi);color:var(--ink);padding:0 .06em}
+.sub{font:400 16px/1.4 var(--sans);max-width:48ch}
+.sub b{font-weight:800}
+.refs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:22px;border-top:1px solid var(--ink)}
+.refs div{padding:10px 12px 0 0;font-size:13px;color:var(--ink-2)}
+.refs b{display:block;font:700 22px/1.2 var(--bit);color:var(--ink)}
+canvas{display:block;width:100%}
+#strip{height:120px;margin-top:20px}
+.board{padding:22px 24px}
+.board h2{font:800 15px/1.2 var(--sans);display:flex;justify-content:space-between}
+.board h2 span{font-weight:400;color:var(--ink-2)}
+#half{height:min(42vw,430px);margin-top:12px}
+.tag{position:fixed;right:10px;bottom:8px;font-size:12px;color:var(--ink-2)}
+@media (max-width:900px){.bar{flex-wrap:wrap}.bar nav{order:3;width:100%;overflow-x:auto}.bar .cash{margin-left:auto}main{grid-template-columns:1fr}.lead{border-right:0;border-bottom:3px solid var(--ink);padding:18px 16px}.board{padding:18px 16px}#half{height:88vw}.n{font-size:20vw}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="name">REFLEX-2048</span>
+  <nav aria-label="Sections"><a href="#" aria-current="page">Play</a><a href="#">Train</a><a href="#">Teacher</a><a href="#">Machine</a></nav>
+  <span class="cash"><b>$4.81/$10</b>2h 54m left</span>
+</header>
+<main>
+  <section class="lead">
+    <p class="kick">Mean score, pure policy, no search · 1,024 fresh games · step 41,000</p>
+    <p class="n"><mark>184,312</mark></p>
+    <p class="sub">A 6.5M-parameter transformer, one forward pass per move. <b>Still 124,896 short</b> of the best published no-search agent.</p>
+    <div class="refs"><div>best no-search agent<b>309,208</b></div><div>its teacher, with search<b>411,927</b></div><div>human record<b>1,314,064</b></div></div>
+    <canvas id="strip" role="img" aria-label="Mean score per evaluation as dot-matrix bars"></canvas>
+  </section>
+  <section class="board">
+    <h2>Best live game <span>281,906 · move 13,204 · 212 alive</span></h2>
+    <canvas id="half" role="img" aria-label="The best live 2048 board as a halftone"></canvas>
+  </section>
+</main>
+<p class="tag">exploration C · synthetic data</p>
+<script src="demo.js"></script>
+<script>
+const D=DEMO, INK="#0d0e11";
+function strip(){const [g,W,H]=fit(document.getElementById("strip")),ev=D.eval,n=ev.length,gap=4,bw=(W-gap*(n-1))/n,s=4;
+  ev.forEach((e,i)=>{const x=i*(bw+gap),h=e.mean_score/320000*H;for(let y=H-s/2;y>H-h;y-=s)for(let xx=x+s/2;xx<x+bw;xx+=s){g.fillStyle=i===n-1?"#c9f227":INK;g.beginPath();g.arc(xx,y,s*.42,0,7);g.fill();}});
+  const ty=H-309208/320000*H;g.fillStyle=INK;for(let x=0;x<W;x+=3)g.fillRect(x,ty,1.5,1.5);}
+let ph=0;
+function half(){const c=document.getElementById("half"),[g,W,H]=fit(c),b=D.live.board,S=Math.min(W,H),cell=S/4,step=Math.max(6,S/58),ox=(W-S)/2;
+  g.clearRect(0,0,W,H);
+  for(let y=step/2;y<S;y+=step)for(let x=step/2;x<S;x+=step){const e=b[Math.min(3,y/cell|0)][Math.min(3,x/cell|0)],
+    edge=Math.min(x%cell,cell-x%cell,y%cell,cell-y%cell)<step*.9,v=edge?0.04:(e?0.18+0.82*e/15:0.06),w=0.5+0.5*Math.sin(ph+(x+y)/S*6);
+    const r=step*0.5*Math.sqrt(Math.min(1,v*(0.93+0.07*w)));if(r<0.4)continue;g.fillStyle=(e>=14&&!edge)?"#97b80f":INK;g.beginPath();g.arc(ox+x,y,r,0,7);g.fill();}
+  g.font=`700 ${Math.round(cell*.2)}px Silkscreen, monospace`;g.textAlign="center";g.textBaseline="middle";
+  b.forEach((row,j)=>row.forEach((e,i)=>{if(!e)return;const t=2**e>=1e4?Math.round(2**e/1024)+"K":String(2**e),cx=ox+(i+.5)*cell,cy=(j+.5)*cell;g.fillStyle="#f4f5f6";g.fillRect(cx-t.length*cell*.075-6,cy-cell*.13,t.length*cell*.15+12,cell*.26);g.fillStyle=INK;g.fillText(t,cx,cy+1);}));}
+const R=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop(){ph+=0.02;half();if(!R)requestAnimationFrame(loop);}
+document.fonts.ready.then(()=>{strip();loop();});addEventListener("resize",strip);
+</script>
+</body>
+</html>
